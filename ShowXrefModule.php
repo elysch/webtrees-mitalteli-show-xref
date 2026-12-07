@@ -487,10 +487,14 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
         if ($can_show_name) {
             $names = $individual->facts($tags, false, $auth_level);
             $debug_string = $debug_string . 'b';
-            if (count($names) > 0) {
+            // facts() returns a Collection: Illuminate\Support\Collection (webtrees <= 2.2) or
+            // Fisharebest\Collection\Collection (webtrees >= 2.3). The latter does not implement ArrayAccess,
+            // so $names[0] fails; first() works in both (and does not depend on the keys being 0-based).
+            $first_name = $names->first();
+            if ($first_name !== null) {
                 #$debug_string = $debug_string . '[c1' . print_r($names, true).'c1]';
                 $debug_string = $debug_string . 'c';
-                if ($names[0]->canShow()) {
+                if ($first_name->canShow()) {
                     $debug_string = $debug_string . 'dFCS';
                 } else {
                     $can_show_name = false;
