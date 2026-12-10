@@ -1,0 +1,38 @@
+{
+    "name": "elysch/webtrees-mitalteli-show-xref",
+    "description": "A webtrees custom module to add a sidebar to each individual's view that shows the XREF and UID (identification strings) for him/her, all of his/her families, and all family members.",
+    "license": [
+        "GPL-3.0-or-later"
+    ],
+    "keywords": [
+        "webtrees",
+        "custom module"
+    ],
+    "type": "webtrees-module",
+    "authors": [
+        {
+            "name": "Ely Schoenfeld",
+            "homepage": "https://github.com/elysch",
+            "role": "Developer"
+        }
+    ],
+    "homepage": "https://github.com/elysch/webtrees-mitalteli-show-xref",
+    "support": {
+        "issues": "https://github.com/elysch/webtrees-mitalteli-show-xref/issues"
+    },
+    "repositories": [
+        {
+            "url": "https://github.com/elysch/webtrees-mitalteli-show-xref.git",
+            "type": "git"
+        }
+    ],
+    "require": {
+        "php": ">=7.4"
+    },
+    "conflict": {
+        "fisharebest/webtrees": "<2.0.0"
+    },
+    "config": {
+        "prepend-autoloader": false
+    }
+}
