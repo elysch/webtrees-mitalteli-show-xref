@@ -31,5 +31,7 @@
     #'Step children' => 'Step children', // resources/views/sidebar.phtml
     "This symbol is already in the suggested list." => 'Este símbolo ya está en la lista de sugerencias.', // client-side validation
 
+    "The preferences for the module “%s” could not be saved." => 'Las preferencias para el módulo “%s” no pudieron guardarse.', // ShowXrefModule.php - postAdminAction()
+
     ];
 ?>

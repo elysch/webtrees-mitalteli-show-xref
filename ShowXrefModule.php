@@ -35,7 +35,7 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
     use ModuleConfigTrait;
 
     public const CUSTOM_AUTHOR = 'elysch';
-    public const CUSTOM_VERSION = '4.3.2';
+    public const CUSTOM_VERSION = '4.3.4';
     public const GITHUB_REPO = 'webtrees-mitalteli-show-xref';
     public const AUTHOR_WEBSITE = 'https://github.com/elysch/webtrees-mitalteli-show-xref/';
     public const CUSTOM_SUPPORT_URL = self::AUTHOR_WEBSITE . 'issues';
@@ -64,6 +64,9 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
     private const SYMBOL_FONT_FACES = [
         'fonts/mitalteli-symbols.woff' => 'U+2190-21FF, U+25A0-25FF, U+2700-27BF, U+27F0-27FF, U+2900-297F, U+2B00-2BFF, U+1F800-1F8FF',
     ];
+
+    /** Link symbols offered by default in the preferences page. */
+    public const DEFAULT_LINK_SYMBOLS = ['⮺', '→', '↗', '⇒', '»', '›', '▶', "\u{1F846}"];
 
     public ModuleService $module_service;
 
@@ -312,7 +315,7 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
             'with_uid'          => $this->getPreference('with-uid', '1'),
             'with_css'          => $this->getPreference('with-css', '1'),
             'with_link_symbol'  => $this->getPreference('with-link-symbol', '1'),
-            'link_symbol'       => $this->getPreference('link-symbol', '⮺'),
+            'link_symbol'       => $this->getSymbolPreference('link-symbol', '⮺'),
             'is_admin'          => Auth::isAdmin(),
         ]);
     }
@@ -359,7 +362,7 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
             'with_uid'          => $this->getPreference('with-uid', '1'),
             'with_css'          => $this->getPreference('with-css', '1'),
             'with_link_symbol'  => $this->getPreference('with-link-symbol', '1'),
-            'link_symbol'       => $this->getPreference('link-symbol', '⮺'),
+            'link_symbol'       => $this->getSymbolPreference('link-symbol', '⮺'),
         ]);
     }
 
@@ -378,7 +381,7 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
         $cookies   = $request->getCookieParams();
         $back_url  = $this->safeBackUrl($cookies['MSHXREF_PAGE'] ?? '', $request->getUri()->getHost());
 
-        $custom_symbols = $this->getPreference('custom-link-symbols', '');
+        $custom_symbols = $this->getSymbolPreference('custom-link-symbols', '');
         $custom_symbols_array = $this->validSymbols(explode(',', $custom_symbols));
 
         return $this->viewResponse($this->name() . '::settings', [
@@ -386,8 +389,9 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
             'with_uid'            => $this->getPreference('with-uid', '1'),
             'with_css'            => $this->getPreference('with-css', '1'),
             'with_link_symbol'    => $this->getPreference('with-link-symbol', '1'),
-            'link_symbol'         => $this->getPreference('link-symbol', '⮺'),
+            'link_symbol'         => $this->getSymbolPreference('link-symbol', '⮺'),
             'custom_link_symbols' => $custom_symbols_array,
+            'default_link_symbols' => self::DEFAULT_LINK_SYMBOLS,
             // select-number compares with ===, so the value must be an int to preselect the stored option.
             'sidebar_order'       => (int) $this->getPreference('sidebar-order', '10'),
             'title'               => $this->title(),
@@ -409,30 +413,38 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
     {
         $params = (array) $request->getParsedBody();
 
-        if ($params['save'] === '1') {
-            $this->setPreference('expand-sidebar', $params['expand-sidebar'] ?? '0');
-            $this->setPreference('with-uid', $params['with-uid'] ?? '0');
-            $this->setPreference('with-css', $params['with-css'] ?? '0');
-            $this->setPreference('with-link-symbol', $params['with-link-symbol'] ?? '0');
-            $this->setPreference('link-symbol', $params['link-symbol'] ?? '⮺');
-            $this->setPreference('sidebar-order', $params['sidebar-order'] ?? '10');
-            $default_symbols = ['⮺','→','↗','⇒','»','›','▶','🡆'];
+        if (($params['save'] ?? '') === '1') {
             $custom_symbols = is_string($params['custom-link-symbols'] ?? null) ? trim($params['custom-link-symbols']) : '';
-            $symbols_array = $this->validSymbols(explode(',', $custom_symbols));
-            $link_symbol = trim($params['link-symbol'] ?? '⮺');
-            if (mb_strlen($link_symbol) > 0 && mb_strlen($link_symbol) <= 2 && !in_array($link_symbol, $symbols_array, true) && !in_array($link_symbol, $default_symbols, true)) {
+            $symbols_array  = $this->validSymbols(explode(',', $custom_symbols));
+            $link_symbol    = is_string($params['link-symbol'] ?? null) ? trim($params['link-symbol']) : '⮺';
+
+            if (mb_strlen($link_symbol) > 0 && mb_strlen($link_symbol) <= 2 && !in_array($link_symbol, $symbols_array, true) && !in_array($link_symbol, self::DEFAULT_LINK_SYMBOLS, true)) {
                 $symbols_array[] = $link_symbol;
             }
-            if (!empty($params['new-custom-symbol'])) {
+            if (!empty($params['new-custom-symbol']) && is_string($params['new-custom-symbol'])) {
                 $new_symbol = trim($params['new-custom-symbol']);
                 if (mb_strlen($new_symbol) > 0 && mb_strlen($new_symbol) <= 2 && !in_array($new_symbol, $symbols_array, true)) {
                     $symbols_array[] = $new_symbol;
                 }
             }
             $symbols_array = array_values(array_unique($symbols_array));
-            $this->setPreference('custom-link-symbols', implode(',', $symbols_array));
-            $message = I18N::translate('The preferences for the module “%s” have been updated.', $this->title());
-            FlashMessages::addMessage($message, 'success');
+
+            try {
+                $this->setPreference('expand-sidebar', $params['expand-sidebar'] ?? '0');
+                $this->setPreference('with-uid', $params['with-uid'] ?? '0');
+                $this->setPreference('with-css', $params['with-css'] ?? '0');
+                $this->setPreference('with-link-symbol', $params['with-link-symbol'] ?? '0');
+                $this->setSymbolPreference('link-symbol', $link_symbol);
+                $this->setPreference('sidebar-order', $params['sidebar-order'] ?? '10');
+                $this->setSymbolPreference('custom-link-symbols', implode(',', $symbols_array));
+
+                $message = I18N::translate('The preferences for the module “%s” have been updated.', $this->title());
+                FlashMessages::addMessage($message, 'success');
+            } catch (\Throwable $exception) {
+                // Never show a raw SQL error (it exposes host and schema names) for a failed save.
+                $message = I18N::translate('The preferences for the module “%s” could not be saved.', $this->title());
+                FlashMessages::addMessage($message, 'danger');
+            }
         }
 
         return redirect($this->getConfigLink());
@@ -563,6 +575,68 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
     }
 
     /**
+     * Make a text safe to be stored in a database with 3-byte "utf8" columns (webtrees 2.0/2.1 without
+     * mysql_utf8mb4, or old databases), which reject characters above U+FFFF (e.g. U+1F846) with
+     * "SQLSTATE[22007] ... Incorrect string value". Those characters are stored as ASCII numeric character
+     * references (&#x1F846;) and restored by decodeSymbols(). It is done for every database, so the stored
+     * value is the same everywhere and it can be moved between databases. A symbol has at most 2 characters,
+     * so a symbol typed by the user can never be confused with a reference.
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    private static function encodeSymbols(string $text): string
+    {
+        return (string) preg_replace_callback('/[\x{10000}-\x{10FFFF}]/u', static function (array $match): string {
+            return '&#x' . strtoupper(dechex(mb_ord($match[0], 'UTF-8'))) . ';';
+        }, $text);
+    }
+
+    /**
+     * Inverse of encodeSymbols(). Values stored as plain 4-byte characters (by older versions of this module
+     * in databases that support them) are returned unchanged.
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    private static function decodeSymbols(string $text): string
+    {
+        return (string) preg_replace_callback('/&#x([0-9A-F]{5,6});/', static function (array $match): string {
+            $code_point = hexdec($match[1]);
+
+            return $code_point >= 0x10000 && $code_point <= 0x10FFFF ? mb_chr((int) $code_point, 'UTF-8') : $match[0];
+        }, $text);
+    }
+
+    /**
+     * Read a symbol preference (decoded).
+     *
+     * @param string $name
+     * @param string $default
+     *
+     * @return string
+     */
+    private function getSymbolPreference(string $name, string $default): string
+    {
+        return self::decodeSymbols($this->getPreference($name, $default));
+    }
+
+    /**
+     * Save a symbol preference (encoded, so it is accepted by any database).
+     *
+     * @param string $name
+     * @param string $value
+     *
+     * @return void
+     */
+    private function setSymbolPreference(string $name, string $value): void
+    {
+        $this->setPreference($name, self::encodeSymbols($value));
+    }
+
+    /**
      * Keep only valid link symbols: trimmed, 1 or 2 characters long, without duplicates.
      * The same limit is applied to the symbols typed in the form and the link symbol is later
      * output inside HTML and JavaScript, so values coming from the stored list are validated too.
@@ -582,9 +656,11 @@ class ShowXrefModule extends AbstractModule implements ModuleCustomInterface, Mo
 
             $symbol = trim($symbol);
 
-            if (mb_strlen($symbol) >= 1 && mb_strlen($symbol) <= 2) {
-                $valid[] = $symbol;
+            if (mb_strlen($symbol) < 1 || mb_strlen($symbol) > 2) {
+                continue;
             }
+
+            $valid[] = $symbol;
         }
 
         return array_values(array_unique($valid));

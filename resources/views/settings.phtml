@@ -7,6 +7,7 @@ use Fisharebest\Webtrees\View;
  * @var string $title
  * @var string $control_panel_url Empty if the control panel page cannot be found
  * @var string $back_url          Validated URL of the last individual page, or empty
+ * @var string[] $default_link_symbols Suggested symbols
  * @var string $symbol_font_css   CSS (already escaped by the module) to draw the symbols, or empty
  */
 
@@ -64,14 +65,9 @@ $breadcrumbs = $control_panel_url === ''
                     <div class="mb-2">
                         <p class="small text-muted mb-2"><?= I18N::translate('Suggested symbols:') ?></p>
                         <div class="d-flex flex-wrap align-items-start" role="group" id="symbol-buttons-group">
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="⮺" onclick="document.getElementById('link-symbol').value='⮺'; return false;">⮺</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="→" onclick="document.getElementById('link-symbol').value='→'; return false;">→</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="↗" onclick="document.getElementById('link-symbol').value='↗'; return false;">↗</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="⇒" onclick="document.getElementById('link-symbol').value='⇒'; return false;">⇒</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="»" onclick="document.getElementById('link-symbol').value='»'; return false;">»</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="›" onclick="document.getElementById('link-symbol').value='›'; return false;">›</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="▶" onclick="document.getElementById('link-symbol').value='▶'; return false;">▶</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="🡆" onclick="document.getElementById('link-symbol').value='🡆'; return false;">🡆</button>
+                            <?php foreach ($default_link_symbols as $symbol) : ?>
+                                <button type="button" class="btn btn-outline-secondary btn-sm me-1 mb-1" data-symbol="<?= e($symbol) ?>" onclick="document.getElementById('link-symbol').value=this.getAttribute('data-symbol'); return false;"><?= e($symbol) ?></button>
+                            <?php endforeach ?>
                             <?php foreach ($custom_link_symbols as $symbol) : ?>
                                 <div class="d-flex flex-column align-items-center mx-1 mb-1" data-custom-symbol="<?= e($symbol) ?>">
                                     <button type="button" class="btn btn-outline-secondary btn-sm w-100" data-symbol="<?= e($symbol) ?>" onclick="document.getElementById('link-symbol').value='<?= e($symbol) ?>'; return false;"><?= e($symbol) ?></button>
@@ -88,7 +84,7 @@ $breadcrumbs = $control_panel_url === ''
                 </div>
             </div>
             <script>
-            const defaultLinkSymbols = ['⮺','→','↗','⇒','»','›','▶','🡆'];
+            const defaultLinkSymbols = <?= json_encode($default_link_symbols, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
             function getCustomSymbols() {
                 const hidden = document.getElementById('custom-link-symbols');
